@@ -1,0 +1,42 @@
+import uuid
+from datetime import date
+
+import pytest
+
+from app.ai import nlq
+from app.models import Aoi
+
+TODAY = date(2026, 12, 24)
+FARM = Aoi(id=uuid.uuid4(), name="Sagamu site", date_from=date(2025, 1, 1), date_to=date(2026, 12, 20))
+RIVER = Aoi(id=uuid.uuid4(), name="Benue River", date_from=date(2025, 1, 1), date_to=date(2026, 12, 20))
+
+
+def ask(question):
+    query, aoi, source = nlq.understand(question, [FARM, RIVER], FARM.id, TODAY)
+    assert source == "rules"  # no key in tests
+    return query, aoi
+
+
+def test_rules_understand_the_example_question():
+    query, aoi = ask("show vegetation decline since March for my Sagamu site")
+    assert (aoi.name, query.index) == ("Sagamu site", "ndvi")
+    assert (query.date_from, query.date_to) == (date(2026, 3, 1), date(2026, 12, 20))
+
+
+def test_area_name_does_not_decide_the_index():
+    query, aoi = ask("how much construction near Benue River in the last 6 months")
+    assert (aoi.name, query.index) == ("Benue River", "ndbi")
+
+
+def test_nonsense_is_not_understood():
+    with pytest.raises(nlq.NotUnderstood):
+        ask("what is the meaning of life")
+
+
+def test_model_arguments_are_never_trusted():
+    good = {"aoi_id": str(FARM.id), "index": "ndvi", "date_from": "2001-01-01", "date_to": "2099-01-01"}
+    query, _ = nlq.checked_query(good, [FARM])
+    assert (query.date_from, query.date_to) == (FARM.date_from, FARM.date_to)  # clamped
+    for bad in ({"aoi_id": str(RIVER.id)}, {"index": "password"}, {"date_from": "soon"}):
+        with pytest.raises(nlq.NotUnderstood):
+            nlq.checked_query(good | bad, [FARM])
