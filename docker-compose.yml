@@ -1,0 +1,41 @@
+# Whole stack without any cloud account:  docker compose up --build
+# Web: http://localhost:5173   API docs: http://localhost:8000/docs
+name: geopulse
+
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: geopulse
+      POSTGRES_PASSWORD: geopulse
+      POSTGRES_DB: geopulse
+    ports: ["5433:5432"] # 5433 so it does not clash with a Postgres already on this machine
+    volumes: [db-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h localhost -U geopulse"]
+      interval: 3s
+      retries: 20
+
+  api:
+    build: apps/api
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      DATABASE_URL: postgresql+psycopg://geopulse:geopulse@db:5432/geopulse
+      DEV_LOGIN: "true"
+      SUPABASE_JWT_SECRET: local-development-secret-not-for-production
+      ALLOWED_ORIGINS: http://localhost:5173
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+    ports: ["8000:8000"]
+
+  web:
+    build:
+      context: apps/web
+      args:
+        VITE_API_URL: http://localhost:8000
+    depends_on: [api]
+    ports: ["5173:80"]
+
+volumes:
+  db-data:
