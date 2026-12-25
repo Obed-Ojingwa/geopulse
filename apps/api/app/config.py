@@ -29,7 +29,12 @@ class Settings(BaseSettings):
 
     @property
     def origins(self) -> list[str]:
-        return [o.strip() for o in self.allowed_origins.split(",") if o.strip()]
+        origins = []
+        for value in self.allowed_origins.split(","):
+            origin = value.strip().rstrip("/")
+            if origin:
+                origins.append(origin)
+        return origins
 
     @property
     def sqlalchemy_url(self) -> str:

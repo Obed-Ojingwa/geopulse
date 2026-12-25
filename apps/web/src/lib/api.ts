@@ -10,6 +10,15 @@ export class ApiError extends Error {
   }
 }
 
+export class ApiConnectionError extends Error {
+  constructor() {
+    super(
+      "Could not connect to the GeoPulse API. Check VITE_API_URL and make sure Render's ALLOWED_ORIGINS includes this site's exact URL.",
+    );
+    this.name = "ApiConnectionError";
+  }
+}
+
 export async function apiFetch<T>(
   path: string,
   token?: string,
@@ -19,7 +28,13 @@ export async function apiFetch<T>(
   if (options.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
   if (token) headers.set("Authorization", `Bearer ${token}`);
 
-  const response = await fetch(`${API_URL}${path}`, { ...options, headers });
+  let response: Response;
+  try {
+    response = await fetch(`${API_URL}${path}`, { ...options, headers });
+  } catch (cause) {
+    if (cause instanceof TypeError) throw new ApiConnectionError();
+    throw cause;
+  }
   if (!response.ok) {
     let message = `Request failed (${response.status}).`;
     try {

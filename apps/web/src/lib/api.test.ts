@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { apiFetch } from "./api";
+import { ApiConnectionError, apiFetch } from "./api";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -23,6 +23,15 @@ describe("apiFetch", () => {
     await expect(apiFetch("/keys", "test-token")).rejects.toMatchObject({
       message: "Try again soon.",
       status: 429,
+    });
+  });
+
+  it("explains browser network failures without exposing the browser error", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("NetworkError when attempting to fetch resource.")));
+
+    await expect(apiFetch("/me", "test-token")).rejects.toMatchObject({
+      name: ApiConnectionError.name,
+      message: expect.stringContaining("Render's ALLOWED_ORIGINS"),
     });
   });
 });
