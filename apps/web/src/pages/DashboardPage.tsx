@@ -107,6 +107,7 @@ export default function DashboardPage() {
   }
 
   const activeJobs = aois.filter((aoi) => aoi.latest_job && ["queued", "running"].includes(aoi.latest_job.status)).length;
+  const areaTooLarge = areaKm2 !== null && areaKm2 > 25;
 
   return (
     <div className="page-content dashboard-page">
@@ -156,14 +157,24 @@ export default function DashboardPage() {
                   <div><label htmlFor="date-from">From</label><input id="date-from" max={dateTo || today()} onChange={(event) => setDateFrom(event.target.value)} required type="date" value={dateFrom} /></div>
                   <div><label htmlFor="date-to">To</label><input id="date-to" max={today()} min={dateFrom} onChange={(event) => setDateTo(event.target.value)} required type="date" value={dateTo} /></div>
                 </div>
-                <div className={`area-estimate ${areaKm2 !== null && areaKm2 > 25 ? "area-estimate-error" : ""}`}>
+                <div className={`area-estimate ${areaTooLarge ? "area-estimate-error" : ""}`}>
                   <span>Estimated area</span><strong>{areaKm2?.toFixed(2)} km²</strong><small>Server validates the final area in the local UTM zone · max 25 km²</small>
                 </div>
+                {areaTooLarge && (
+                  <p className="inline-error" id="aoi-area-limit" role="alert">
+                    This boundary is too large to save. Choose Redraw and trace a smaller area under 25 km².
+                  </p>
+                )}
                 {formError && <p className="inline-error" role="alert">{formError}</p>}
                 <div className="form-actions">
                   <button className="button button-secondary" onClick={() => { setPolygon(null); setDrawing(true); }} type="button">Redraw</button>
-                  <button className="button button-primary" disabled={saving || !name.trim() || (areaKm2 ?? 26) > 25} type="submit">
-                    {saving ? "Saving…" : "Save and process"}
+                  <button
+                    aria-describedby={areaTooLarge ? "aoi-area-limit" : undefined}
+                    className="button button-primary"
+                    disabled={saving || !name.trim() || (areaKm2 ?? 26) > 25}
+                    type="submit"
+                  >
+                    {saving ? "Saving…" : areaTooLarge ? "Area too large" : "Save and process"}
                   </button>
                 </div>
               </form>

@@ -167,7 +167,9 @@ export default function MapView({
   }, [aois, mapReady, selectedId]);
 
   useEffect(() => {
-    if (mapReady) drawRef.current?.setMode(drawing ? "polygon" : "select");
+    if (!mapReady) return;
+    drawRef.current?.setMode(drawing ? "polygon" : "select");
+    if (drawing) mapRef.current?.easeTo({ zoom: Math.max(mapRef.current.getZoom(), 11), duration: 350 });
   }, [drawing, mapReady]);
 
   useEffect(() => {
