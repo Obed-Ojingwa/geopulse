@@ -250,13 +250,15 @@ Use the `google-genai` SDK. Put the model name in `GEMINI_MODEL` and check Googl
   npm run dev
   ```
   The local API must be running with `DEV_LOGIN=true` to use passwordless local sign-in. For hosted auth, set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
-- **API on Render:** Docker web service pointing at `apps/api`. Set the env vars below. Health check path `/health`. Start command runs `alembic upgrade head` and then uvicorn on `$PORT`.
+- **API on Render:** Create a Web Service from this repository using the Docker runtime. Set **Root Directory** to `apps/api`, **Dockerfile Path** to `Dockerfile`, and **Docker Context** to `.` (both paths are relative to the root directory). Set health check path to `/health` and leave the Docker start command unset: the Dockerfile runs migrations and starts Uvicorn on Render's `$PORT`. The job worker runs inside this API service; do not deploy a second worker service.
 - **DB on Supabase:** enable PostGIS, run migrations against the **pooler** connection string, and enable RLS (no policies).
-- **Web on Vercel:** root directory `apps/web`, framework preset Vite, with the three `VITE_*` env vars.
+- **Web on Vercel:** Import this same repository as a separate project and set **Root Directory** to `apps/web` (not the repository root). Use the Vite framework preset, build command `npm run build`, and output directory `dist`. Keep the existing `apps/web/vercel.json` SPA rewrite.
 
 **Environment variables (API):** `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_JWT_SECRET` (if HS256), `ALLOWED_ORIGINS`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `MAX_AOI_KM2` (25), `MAX_SCENES_PER_JOB` (40), `LOG_LEVEL`.
 
 **Environment variables (web):** `VITE_API_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`. See [`apps/web/.env.example`](apps/web/.env.example).
+
+Deploy Supabase first, then Render, then Vercel. Set Render's `DATABASE_URL` to the Supabase session-pooler connection string and `SUPABASE_URL` to the project URL. Keep `DEV_LOGIN=false` (the default); set `SUPABASE_JWT_SECRET` only if the project uses legacy HS256 tokens. Set `ALLOWED_ORIGINS` to the exact Vercel production origin (for example, `https://your-project.vercel.app`), plus any custom domain, comma-separated with no paths. In Vercel, set `VITE_API_URL` to the Render service's HTTPS origin and set the Supabase URL and public anon key. Vite embeds these `VITE_*` values at build time, so redeploy after changing them. Never use the Supabase service-role key in Vercel or commit either service's secrets; local `.env` files are ignored by Git.
 
 ---
 
