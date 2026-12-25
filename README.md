@@ -27,7 +27,7 @@ This README is the build spec for the coding assistant. Read all of it before wr
 | Frontend | **Vite + React + TypeScript SPA**, deployed on **Vercel** | The app is an authenticated dashboard and needs no SSR. Fewer moving parts than Next.js, and it works on Vercel with a rewrite for client routing. |
 | Map | **MapLibre GL JS** with OSM raster tiles (with attribution) and **terra-draw** for drawing AOIs | Open source, no API key. |
 | Charts | **Recharts** | Simple and readable. |
-| Installable app | **PWA** via `vite-plugin-pwa` | One codebase installs on phone and desktop. A Tauri desktop shell is a stretch goal only. |
+| Installable app | **PWA** with a first-party web manifest and service worker | One codebase supports installation in compatible browsers; the service worker caches same-origin app assets only. A Tauri desktop shell is a stretch goal only. |
 | Backend | **Python 3.12 + FastAPI**, deployed on **Render** as a **Docker web service** | Rasterio, shapely and pyproj need Python, and Docker demonstrates containerisation. |
 | Database | **Supabase Postgres + PostGIS** | Spatial types, spatial indexes and queries. |
 | Auth | **Supabase Auth** (email login) for the dashboard. Backend verifies the Supabase JWT. | Avoids hand-rolling password auth. |
@@ -242,12 +242,21 @@ Use the `google-genai` SDK. Put the model name in `GEMINI_MODEL` and check Googl
 
 ## 11. Deployment
 
-- **Local:** `docker compose up` starts postgis, api and web. Provide `make dev` or a short documented command set.
+- **Local:** `docker compose up` starts postgis, api and web. To run the frontend directly during development:
+  ```powershell
+  cd apps/web
+  npm ci
+  Copy-Item .env.example .env.local
+  npm run dev
+  ```
+  The local API must be running with `DEV_LOGIN=true` to use passwordless local sign-in. For hosted auth, set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
 - **API on Render:** Docker web service pointing at `apps/api`. Set the env vars below. Health check path `/health`. Start command runs `alembic upgrade head` and then uvicorn on `$PORT`.
 - **DB on Supabase:** enable PostGIS, run migrations against the **pooler** connection string, and enable RLS (no policies).
 - **Web on Vercel:** root directory `apps/web`, framework preset Vite, with the three `VITE_*` env vars.
 
 **Environment variables (API):** `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_JWT_SECRET` (if HS256), `ALLOWED_ORIGINS`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `MAX_AOI_KM2` (25), `MAX_SCENES_PER_JOB` (40), `LOG_LEVEL`.
+
+**Environment variables (web):** `VITE_API_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`. See [`apps/web/.env.example`](apps/web/.env.example).
 
 ---
 
@@ -289,7 +298,7 @@ Do these in order. Do not start a phase until the previous one passes its check.
 - AOI mean statistics only, with no pixel-level maps, tiles or classification in this version.
 - Change alerts are statistical flags and are affected by seasonality. They are not confirmed land-cover change.
 - Free-tier hosting: cold starts, a small memory budget, and in-process jobs that can be interrupted. In production this would move to a managed queue (Kafka, RabbitMQ or SQS-style) and separate worker containers, with object storage for derived rasters.
-- The PWA covers web, phone and desktop installs. There is no native mobile app and no desktop shell yet.
+- The app is an installable PWA, not a native mobile app. Its service worker does not cache API responses, and no Tauri desktop shell has been built; Tauri remains a stretch goal only.
 - Rate limiting is per instance and in-memory.
 
 ---
