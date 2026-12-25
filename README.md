@@ -201,11 +201,7 @@ Use the `google-genai` SDK. Put the model name in `GEMINI_MODEL` and check Googl
 
 **Core principle: the model never computes or invents numbers.** Code calculates, the model translates and narrates.
 
-1. **Natural-language query (`nlq.py`).** User asks, for example, "show vegetation decline since March for my Sagamu site". Use **function calling** with a single declared function, `query_timeseries(aoi_id, index, date_from, date_to)`. The model chooses the arguments. The server then:
-   - validates the arguments with Pydantic, restricts `index` to an allowlist, and clamps dates,
-   - checks the AOI belongs to the requesting user (never trust an id the model returns),
-   - runs the normal time-series query and returns data the frontend plots.
-   If the model's output does not parse, return a friendly "I couldn't understand that, try rephrasing" response.
+1. **Natural-language query (`nlq.py`).** Classify a user's prompt before taking action. Time-series requests use function calling to select one AOI, index and date range; explicit coordinate questions return the AOI centroid calculated from its stored geometry; capability and unsupported questions receive a clear text answer rather than a chart. The server validates model arguments, restricts indices, clamps dates, and checks AOI ownership. The UI only plots a chart for a time-series request. The analyst cannot display Sentinel raster imagery or interpret uploaded images.
 2. **Analyst brief (`brief.py`).** Send Gemini a compact JSON of the computed statistics (dates, values, alerts, valid fractions) and ask for a short plain-English brief for a non-technical customer as JSON with `sentences: [{text, observation_ids}]`.
    - **Numeric faithfulness check:** extract every number from the generated text and verify that each appears (within rounding) in the input JSON. If any number fails, discard the brief and use the template fallback.
    - **Fallback:** a deterministic template-based brief built from the same statistics.

@@ -11,6 +11,42 @@ def test_health_is_public(client):
     assert client.get("/health").json() == {"status": "ok", "db": "ok"}
 
 
+def test_ai_coordinates_use_the_area_centroid_without_returning_a_chart(client, alice):
+    created = client.post("/aois", json=AOI, headers=alice)
+    assert created.status_code == 201
+    aoi_id = created.json()["aoi"]["id"]
+
+    response = client.post(
+        "/ai/query",
+        json={"question": "What are this place's coordinates?", "current_aoi_id": aoi_id},
+        headers=alice,
+    )
+
+    assert response.status_code == 200
+    result = response.json()
+    assert result["intent"] == "coordinates"
+    assert result["timeseries"] is None
+    assert "centroid" in result["message"]
+    assert "6.94600° N, 3.66600° E" in result["message"]
+
+
+def test_ai_image_capability_question_does_not_return_a_chart(client, alice):
+    created = client.post("/aois", json=AOI, headers=alice)
+    aoi_id = created.json()["aoi"]["id"]
+
+    response = client.post(
+        "/ai/query",
+        json={"question": "Can you show me a satellite image?", "current_aoi_id": aoi_id},
+        headers=alice,
+    )
+
+    assert response.status_code == 200
+    result = response.json()
+    assert result["intent"] == "capabilities"
+    assert result["timeseries"] is None
+    assert "does not display Sentinel raster imagery" in result["message"]
+
+
 def test_dashboard_needs_a_valid_token(client):
     user = uuid.uuid4()
     assert client.get("/aois").status_code == 401

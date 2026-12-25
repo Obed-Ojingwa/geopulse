@@ -8,7 +8,7 @@ interface AiPanelProps {
   aoiId: string;
 }
 
-const EXAMPLE_QUESTION = "Show vegetation change in the last 6 months";
+const EXAMPLE_QUESTION = "Ask about NDVI trends, coordinates, or imagery support";
 
 export default function AiPanel({ token, aoiId }: AiPanelProps) {
   const [question, setQuestion] = useState("");
@@ -73,15 +73,19 @@ export default function AiPanel({ token, aoiId }: AiPanelProps) {
           {busy === "query" ? "Thinking…" : "Ask"}
         </button>
       </form>
-      <p className="quiet-note">The model selects a query; GeoPulse calculates and returns the measurements.</p>
+      <p className="quiet-note">
+        Ask about NDVI, NDWI or NDBI trends, area coordinates, or GeoPulse capabilities. GeoPulse calculates
+        results from your area and observations; it does not interpret images.
+      </p>
       {error && <p className="inline-error" role="alert">{error}</p>}
       {query && (
-        <div className="ai-answer">
+        <div className={`ai-answer ${query.intent !== "timeseries" ? "ai-answer-text-only" : ""}`} aria-live="polite">
           <p className="ai-answer-text">{query.message}</p>
           {query.timeseries && (
             <TimeSeriesChart points={query.timeseries.points} index={queryIndex} compact />
           )}
           {query.source === "rules" && <span className="source-note">Query interpreted with the built-in rules.</span>}
+          {query.intent === "timeseries" && !query.timeseries && <span className="source-note">No chart was generated.</span>}
         </div>
       )}
       <div className="brief-heading">

@@ -12,20 +12,35 @@ RIVER = Aoi(id=uuid.uuid4(), name="Benue River", date_from=date(2025, 1, 1), dat
 
 
 def ask(question):
-    query, aoi, source = nlq.understand(question, [FARM, RIVER], FARM.id, TODAY)
-    assert source == "rules"  # no key in tests
-    return query, aoi
+    result = nlq.understand(question, [FARM, RIVER], FARM.id, TODAY)
+    assert result.source == "rules"  # no key in tests
+    return result
 
 
 def test_rules_understand_the_example_question():
-    query, aoi = ask("show vegetation decline since March for my Sagamu site")
-    assert (aoi.name, query.index) == ("Sagamu site", "ndvi")
-    assert (query.date_from, query.date_to) == (date(2026, 3, 1), date(2026, 12, 20))
+    result = ask("show vegetation decline since March for my Sagamu site")
+    assert (result.aoi.name, result.intent, result.query.index) == ("Sagamu site", "timeseries", "ndvi")
+    assert (result.query.date_from, result.query.date_to) == (date(2026, 3, 1), date(2026, 12, 20))
 
 
 def test_area_name_does_not_decide_the_index():
-    query, aoi = ask("how much construction near Benue River in the last 6 months")
-    assert (aoi.name, query.index) == ("Benue River", "ndbi")
+    result = ask("how much construction near Benue River in the last 6 months")
+    assert (result.aoi.name, result.query.index) == ("Benue River", "ndbi")
+
+
+def test_coordinate_questions_are_not_sent_as_chart_queries():
+    result = ask("What are this place's coordinates?")
+
+    assert result.intent == "coordinates"
+    assert result.query is None
+    assert result.aoi == FARM
+
+
+def test_image_questions_are_classified_as_capabilities_not_time_series():
+    result = ask("Can you show me a satellite image of this area?")
+
+    assert result.intent == "capabilities"
+    assert result.query is None
 
 
 def test_nonsense_is_not_understood():

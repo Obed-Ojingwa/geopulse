@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 IndexName = Literal["ndvi", "ndwi", "ndbi"]
 JobStatus = Literal["queued", "running", "done", "failed"]
+AiIntent = Literal["timeseries", "coordinates", "capabilities", "unsupported"]
 
 
 class FromRow(BaseModel):
@@ -165,6 +166,7 @@ class AiQueryOut(BaseModel):
     understood: bool
     message: str
     source: Literal["gemini", "rules"]
+    intent: AiIntent = "timeseries"
     aoi_name: str | None = None
     query: StructuredQuery | None = None
     timeseries: TimeseriesOut | None = None

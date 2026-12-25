@@ -2,11 +2,12 @@ import uuid
 from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from geoalchemy2.shape import to_shape
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.ai.brief import write_brief
-from app.ai.nlq import NotUnderstood, understand
+from app.ai.nlq import CAPABILITIES_MESSAGE, UNSUPPORTED_MESSAGE, NotUnderstood, understand
 from app.analytics.timeseries import INDEX_COLUMNS, load_timeseries
 from app.auth import CurrentUser, get_current_user
 from app.db import get_db
@@ -30,24 +31,62 @@ def ask(
     aois = list(db.scalars(select(Aoi).where(Aoi.owner_id == user.id).order_by(Aoi.created_at.desc())))
     db.rollback()  # give the connection back while we wait for the model
     try:
-        query, aoi, source = understand(body.question, aois, body.current_aoi_id, date.today())
+        result = understand(body.question, aois, body.current_aoi_id, date.today())
     except NotUnderstood:
         return AiQueryOut(
             understood=False,
             source="rules",
-            message="I couldn't understand that. Try naming vegetation, water or built-up land, "
-            'for example "show vegetation since March".',
+            intent="unsupported",
+            message=UNSUPPORTED_MESSAGE,
         )
-    points = load_timeseries(db, aoi.id, query.index, query.date_from, query.date_to)
+    if result.intent == "coordinates":
+        centroid = to_shape(result.aoi.geom).centroid
+        latitude, longitude = centroid.y, centroid.x
+        lat_direction = "N" if latitude >= 0 else "S"
+        lon_direction = "E" if longitude >= 0 else "W"
+        message = (
+            f"The centroid of {result.aoi.name} is approximately "
+            f"{abs(latitude):.5f}° {lat_direction}, {abs(longitude):.5f}° {lon_direction} "
+            "(WGS 84; latitude, longitude)."
+        )
+        return AiQueryOut(
+            understood=True,
+            source=result.source,
+            intent=result.intent,
+            aoi_name=result.aoi.name,
+            message=message,
+        )
+    if result.intent == "capabilities":
+        return AiQueryOut(
+            understood=True,
+            source=result.source,
+            intent=result.intent,
+            aoi_name=result.aoi.name,
+            message=CAPABILITIES_MESSAGE,
+        )
+    if result.intent == "unsupported":
+        return AiQueryOut(
+            understood=False,
+            source=result.source,
+            intent=result.intent,
+            aoi_name=result.aoi.name,
+            message=UNSUPPORTED_MESSAGE,
+        )
+
+    query = result.query
+    if query is None:
+        raise RuntimeError("Time-series intent did not include a validated query.")
+    points = load_timeseries(db, result.aoi.id, query.index, query.date_from, query.date_to)
     count = f"{len(points)} observation{'' if len(points) == 1 else 's'}"
     period = f"{query.date_from:%d %b %Y} to {query.date_to:%d %b %Y}"
     return AiQueryOut(
         understood=True,
-        source=source,
-        aoi_name=aoi.name,
-        message=f"{query.index.upper()} for {aoi.name}, {period}: {count}.",
+        source=result.source,
+        intent=result.intent,
+        aoi_name=result.aoi.name,
+        message=f"{query.index.upper()} for {result.aoi.name}, {period}: {count}.",
         query=query,
-        timeseries=TimeseriesOut(aoi_id=aoi.id, index=query.index, points=points),
+        timeseries=TimeseriesOut(aoi_id=result.aoi.id, index=query.index, points=points),
     )
 
 
