@@ -13,3 +13,4 @@ pystac-client>=0.8
 pyjwt[crypto]>=2.10
 slowapi>=0.1.9
 google-genai>=1.0
+httpx>=0.27
