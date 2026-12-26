@@ -29,7 +29,7 @@ DECLARATION = {
         "properties": {
             "intent": {
                 "type": "STRING",
-                "enum": ["timeseries", "coordinates", "capabilities", "unsupported"],
+                "enum": ["timeseries", "coordinates", "location", "capabilities", "unsupported"],
                 "description": "The kind of help requested",
             },
             "aoi_id": {"type": "STRING", "description": "The id of the area the question refers to"},
@@ -49,7 +49,8 @@ SYSTEM = """Classify the user's question about GeoPulse.
 Use timeseries only when the user asks about NDVI, NDWI, NDBI, vegetation, water, built-up land, or their
 measurements or changes over time. Select the matching index and date range; use the area's full period
 when no dates are specified.
-Use coordinates when they ask where an area is or for its coordinates.
+Use coordinates when they specifically ask for latitude, longitude or coordinates.
+Use location when they ask which state, country, region or nearby administrative area contains the area.
 Use capabilities for questions about what GeoPulse can do, including displaying or interpreting imagery.
 Use unsupported for unrelated questions, requests to compare multiple areas, or requests to interpret an image.
 Only include an index and dates for timeseries. If no area is named, use the current area. Never invent an
@@ -155,14 +156,25 @@ def find_named_aoi(question: str, aois: list[Aoi], current: Aoi) -> Aoi:
 
 
 def parse_non_timeseries_intent(question: str, aois: list[Aoi], current: Aoi) -> dict | None:
-    """Resolve explicit spatial and image-capability questions without asking the model."""
+    """Resolve common spatial and image-capability questions without asking the model."""
     text = question.lower()
     aoi = find_named_aoi(text, aois, current)
+    location_requested = re.search(
+        r"\b(which|what|where|closest|nearest|nearby)\b.*\b(states?|countries|country|regions?|cities|city|towns?|town)\b",
+        text,
+    ) or re.search(
+        r"\b(states?|countries|country|regions?|cities|city|towns?|town)\b.*\b(near|closest|nearest)\b",
+        text,
+    )
+    if location_requested:
+        return {"intent": "location", "aoi_id": str(aoi.id)}
     if re.search(
-        r"\b(coordinates?|latitude|longitude|lat(?:itude)?\s*(?:and|,|&)\s*long(?:itude)?|where is this area)\b",
+        r"\b(coordinates?|latitude|longitude|lat(?:itude)?\s*(?:and|,|&)\s*long(?:itude)?)\b",
         text,
     ):
         return {"intent": "coordinates", "aoi_id": str(aoi.id)}
+    if re.search(r"\b(where is this area|where is this place|where is this site)\b", text):
+        return {"intent": "location", "aoi_id": str(aoi.id)}
     if re.search(r"\b(image|imagery|picture|photograph|satellite photo)\b", text):
         return {"intent": "capabilities", "aoi_id": str(aoi.id)}
     return None
@@ -184,7 +196,7 @@ def understand(
             arguments, source = parse_with_rules(question, aois, current, today), "rules"
 
     intent = arguments.get("intent")
-    if intent not in ("timeseries", "coordinates", "capabilities", "unsupported"):
+    if intent not in ("timeseries", "coordinates", "location", "capabilities", "unsupported"):
         raise NotUnderstood
     if intent == "timeseries":
         query, aoi = checked_query(arguments, aois)

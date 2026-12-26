@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 IndexName = Literal["ndvi", "ndwi", "ndbi"]
 JobStatus = Literal["queued", "running", "done", "failed"]
-AiIntent = Literal["timeseries", "coordinates", "capabilities", "unsupported"]
+AiIntent = Literal["timeseries", "coordinates", "location", "capabilities", "unsupported"]
 
 
 class FromRow(BaseModel):

@@ -36,6 +36,16 @@ def test_coordinate_questions_are_not_sent_as_chart_queries():
     assert result.aoi == FARM
 
 
+def test_state_questions_are_classified_locally_as_location_not_coordinates(monkeypatch):
+    monkeypatch.setattr(nlq, "ask_gemini", lambda *_args: pytest.fail("state lookup must not call Gemini"))
+    result = nlq.understand("Which state is closest to the area?", [FARM, RIVER], FARM.id, TODAY)
+
+    assert result.intent == "location"
+    assert result.source == "rules"
+    assert result.query is None
+    assert result.aoi == FARM
+
+
 def test_image_questions_are_classified_as_capabilities_not_time_series():
     result = ask("Can you show me a satellite image of this area?")
 

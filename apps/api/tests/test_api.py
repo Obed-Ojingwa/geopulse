@@ -47,6 +47,24 @@ def test_ai_image_capability_question_does_not_return_a_chart(client, alice):
     assert "does not display Sentinel raster imagery" in result["message"]
 
 
+def test_ai_state_question_uses_offline_boundary_data(client, alice):
+    created = client.post("/aois", json=AOI, headers=alice)
+    aoi_id = created.json()["aoi"]["id"]
+
+    response = client.post(
+        "/ai/query",
+        json={"question": "Which state is closest to the area?", "current_aoi_id": aoi_id},
+        headers=alice,
+    )
+
+    assert response.status_code == 200
+    result = response.json()
+    assert result["intent"] == "location"
+    assert result["timeseries"] is None
+    assert "Ogun, Nigeria" in result["message"]
+    assert "geoBoundaries/GRID3" in result["message"]
+
+
 def test_dashboard_needs_a_valid_token(client):
     user = uuid.uuid4()
     assert client.get("/aois").status_code == 401

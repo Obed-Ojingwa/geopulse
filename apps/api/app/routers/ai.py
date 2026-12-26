@@ -11,6 +11,7 @@ from app.ai.nlq import CAPABILITIES_MESSAGE, UNSUPPORTED_MESSAGE, NotUnderstood,
 from app.analytics.timeseries import INDEX_COLUMNS, load_timeseries
 from app.auth import CurrentUser, get_current_user
 from app.db import get_db
+from app.geo.boundaries import nigeria_states_at
 from app.models import Aoi
 from app.ratelimit import AI_LIMIT, limiter
 from app.routers.access import list_observations, owned_aoi
@@ -49,6 +50,32 @@ def ask(
             f"{abs(latitude):.5f}° {lat_direction}, {abs(longitude):.5f}° {lon_direction} "
             "(WGS 84; latitude, longitude)."
         )
+        return AiQueryOut(
+            understood=True,
+            source=result.source,
+            intent=result.intent,
+            aoi_name=result.aoi.name,
+            message=message,
+        )
+    if result.intent == "location":
+        centroid = to_shape(result.aoi.geom).centroid
+        states = nigeria_states_at(centroid.x, centroid.y)
+        if len(states) == 1:
+            message = (
+                f"The centroid of {result.aoi.name} is in {states[0]}, Nigeria. "
+                "This is based on 2022 administrative boundaries (geoBoundaries/GRID3, CC BY 4.0)."
+            )
+        elif states:
+            message = (
+                f"The centroid of {result.aoi.name} falls on the boundary of "
+                f"{', '.join(states)}, Nigeria, so I can't select just one state. "
+                "Source: geoBoundaries/GRID3, 2022 (CC BY 4.0)."
+            )
+        else:
+            message = (
+                f"I couldn't match the centroid of {result.aoi.name} to a Nigerian state. "
+                "The offline state lookup covers Nigeria only; it does not identify the nearest state across borders."
+            )
         return AiQueryOut(
             understood=True,
             source=result.source,

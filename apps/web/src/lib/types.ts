@@ -101,7 +101,7 @@ export interface AiQuery {
   understood: boolean;
   message: string;
   source: "gemini" | "rules";
-  intent: "timeseries" | "coordinates" | "capabilities" | "unsupported";
+  intent: "timeseries" | "coordinates" | "location" | "capabilities" | "unsupported";
   aoi_name: string | null;
   query: {
     aoi_id: string;
