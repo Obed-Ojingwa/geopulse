@@ -37,15 +37,58 @@ export default function LoginPage() {
 
   return (
     <main className="login-page">
-      <section className="login-visual">
+      <section aria-label="GeoPulse platform overview" className="login-visual">
         <div className="login-visual-top">
-          <img alt="" src="/pulse.svg" />
-          <span>GEOPULSE</span>
+          <Link aria-label="GeoPulse home" className="login-brand" to="/">
+            <img alt="" src="/pulse.svg" />
+            <span>GEOPULSE</span>
+          </Link>
+          <span className="login-brand-note">EARTH OBSERVATION, MADE PRACTICAL</span>
         </div>
-        <div className="login-visual-copy">
-          <p className="eyebrow">SATELLITE INSIGHTS, MADE CLEAR</p>
-          <h1>See how your landscape changes.</h1>
-          <p>Bring satellite observations, thoughtful analysis and practical decisions into one place.</p>
+        <div className="login-visual-main">
+          <div className="login-hero-row">
+            <div className="login-visual-copy">
+              <p className="eyebrow">SATELLITE INSIGHTS, MADE CLEAR</p>
+              <h1>See change.<br /><em>Understand place.</em></h1>
+              <p>Turn satellite observations into a clearer picture of your land, over time.</p>
+            </div>
+            <div aria-hidden="true" className="login-globe-stage">
+              <div className="login-globe-orbit login-globe-orbit-back" />
+              <div className="login-globe">
+                <span className="login-globe-longitude" />
+                <span className="login-globe-latitude login-globe-latitude-top" />
+                <span className="login-globe-latitude login-globe-latitude-bottom" />
+                <span className="login-globe-land" />
+                <span className="login-globe-point" />
+              </div>
+              <div className="login-globe-orbit login-globe-orbit-front" />
+              <div className="login-globe-satellite"><span /></div>
+              <div className="login-globe-label"><span /> AREA OBSERVATIONS</div>
+            </div>
+          </div>
+          <div aria-label="GeoPulse benefits" className="login-benefits">
+            <article className="login-benefit">
+              <span aria-hidden="true" className="login-benefit-icon">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M12 8v4l2.5 1.5" /></svg>
+              </span>
+              <h2>Observe change</h2>
+              <p>Track land signals through time.</p>
+            </article>
+            <article className="login-benefit">
+              <span aria-hidden="true" className="login-benefit-icon">
+                <svg viewBox="0 0 24 24"><path d="M4 19.5h16M6.5 16V11M12 16V5M17.5 16V8" /><path d="m5 8 5-3 5 2 4-4" /></svg>
+              </span>
+              <h2>Ground every insight</h2>
+              <p>Explore trends within your areas.</p>
+            </article>
+            <article className="login-benefit">
+              <span aria-hidden="true" className="login-benefit-icon">
+                <svg viewBox="0 0 24 24"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z" /><circle cx="12" cy="10" r="2.2" /></svg>
+              </span>
+              <h2>Decide with context</h2>
+              <p>Bring maps and analysis together.</p>
+            </article>
+          </div>
         </div>
         <div className="login-visual-footer">
           <span className="orbit-line" aria-hidden="true" />
@@ -54,9 +97,6 @@ export default function LoginPage() {
       </section>
       <section className="login-form-side">
         <div className="login-form-wrap">
-          <Link className="mobile-brand" to="/">
-            <img alt="" src="/pulse.svg" /> GeoPulse
-          </Link>
           <p className="eyebrow">{localMode ? "LOCAL WORKSPACE" : "YOUR WORKSPACE"}</p>
           <h2>{creatingAccount ? "Create your account" : "Welcome back"}</h2>
           <p className="login-subtitle">
