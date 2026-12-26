@@ -53,6 +53,59 @@ def test_image_questions_are_classified_as_capabilities_not_time_series():
     assert result.query is None
 
 
+def test_distance_to_coordinate_uses_geojson_longitude_latitude_order(monkeypatch):
+    monkeypatch.setattr(nlq, "ask_gemini", lambda *_args: pytest.fail("distance calculation must not call Gemini"))
+    result = nlq.understand("How far is this area from [3.4, 6.5]?", [FARM, RIVER], FARM.id, TODAY)
+
+    assert result.intent == "distance"
+    assert result.target_coordinates == (3.4, 6.5)
+    assert result.target_aoi is None
+
+
+def test_invalid_distance_coordinates_are_not_used():
+    result = ask("How far is this area from [190, 95]?")
+
+    assert result.intent == "distance"
+    assert result.invalid_coordinates
+    assert result.target_coordinates is None
+
+
+def test_labelled_coordinates_are_normalized_to_longitude_latitude():
+    assert nlq.parse_coordinate_pair("distance to lat=6.5, lon=3.4") == (3.4, 6.5)
+
+
+def test_distance_between_named_areas_uses_their_saved_ids(monkeypatch):
+    monkeypatch.setattr(nlq, "ask_gemini", lambda *_args: pytest.fail("distance calculation must not call Gemini"))
+    result = nlq.understand("How far is Sagamu site from Benue River?", [FARM, RIVER], FARM.id, TODAY)
+
+    assert result.intent == "distance"
+    assert result.aoi == FARM
+    assert result.target_aoi == RIVER
+
+
+def test_model_cannot_select_an_unmentioned_saved_area(monkeypatch):
+    monkeypatch.setattr(
+        nlq,
+        "ask_gemini",
+        lambda *_args: {
+            "intent": "distance",
+            "aoi_id": str(FARM.id),
+            "target_aoi_id": str(RIVER.id),
+        },
+    )
+
+    with pytest.raises(nlq.NotUnderstood):
+        nlq.understand("How far is this area from another one?", [FARM, RIVER], FARM.id, TODAY)
+
+
+def test_nearest_saved_area_is_a_geospatial_query():
+    result = ask("Which saved area is nearest to this area?")
+
+    assert result.intent == "distance"
+    assert result.nearest_saved
+    assert result.candidate_aois == (FARM, RIVER)
+
+
 def test_nonsense_is_not_understood():
     with pytest.raises(nlq.NotUnderstood):
         ask("what is the meaning of life")

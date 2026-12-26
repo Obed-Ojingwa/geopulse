@@ -8,7 +8,7 @@ interface AiPanelProps {
   aoiId: string;
 }
 
-const EXAMPLE_QUESTION = "Ask about NDVI trends, coordinates, or imagery support";
+const EXAMPLE_QUESTION = "Ask about this area, its trends, or distance to [longitude, latitude]";
 
 export default function AiPanel({ token, aoiId }: AiPanelProps) {
   const [question, setQuestion] = useState("");
@@ -74,8 +74,8 @@ export default function AiPanel({ token, aoiId }: AiPanelProps) {
         </button>
       </form>
       <p className="quiet-note">
-        Ask about NDVI, NDWI or NDBI trends, area coordinates, or GeoPulse capabilities. GeoPulse calculates
-        results from your area and observations; it does not interpret images.
+        Ask about this area, its satellite trends, Nigeria state, or distance to a saved area or coordinates
+        in [longitude, latitude] order. Answers stay within GeoPulse's geospatial scope.
       </p>
       {error && <p className="inline-error" role="alert">{error}</p>}
       {query && (

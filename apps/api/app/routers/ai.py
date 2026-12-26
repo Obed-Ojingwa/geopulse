@@ -7,11 +7,12 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.ai.brief import write_brief
-from app.ai.nlq import CAPABILITIES_MESSAGE, UNSUPPORTED_MESSAGE, NotUnderstood, understand
+from app.ai.nlq import CAPABILITIES_MESSAGE, DISTANCE_HELP, UNSUPPORTED_MESSAGE, NotUnderstood, understand
 from app.analytics.timeseries import INDEX_COLUMNS, load_timeseries
 from app.auth import CurrentUser, get_current_user
 from app.db import get_db
 from app.geo.boundaries import nigeria_states_at
+from app.geo.distance import geodesic_distance_km
 from app.models import Aoi
 from app.ratelimit import AI_LIMIT, limiter
 from app.routers.access import list_observations, owned_aoi
@@ -76,6 +77,48 @@ def ask(
                 f"I couldn't match the centroid of {result.aoi.name} to a Nigerian state. "
                 "The offline state lookup covers Nigeria only; it does not identify the nearest state across borders."
             )
+        return AiQueryOut(
+            understood=True,
+            source=result.source,
+            intent=result.intent,
+            aoi_name=result.aoi.name,
+            message=message,
+        )
+    if result.intent == "distance":
+        origin = to_shape(result.aoi.geom).centroid
+        if result.invalid_coordinates:
+            message = "Those coordinates are outside the WGS 84 range. Use longitude -180 to 180 and latitude -90 to 90."
+        elif result.target_aoi is not None:
+            target = to_shape(result.target_aoi.geom).centroid
+            distance = geodesic_distance_km(origin.x, origin.y, target.x, target.y)
+            message = (
+                f"The centroids of {result.aoi.name} and {result.target_aoi.name} are "
+                f"{distance:,.2f} km apart (WGS 84 geodesic distance)."
+            )
+        elif result.target_coordinates is not None:
+            longitude, latitude = result.target_coordinates
+            distance = geodesic_distance_km(origin.x, origin.y, longitude, latitude)
+            message = (
+                f"The centroid of {result.aoi.name} is {distance:,.2f} km from the supplied point "
+                f"(longitude {longitude:g}, latitude {latitude:g}; WGS 84 geodesic distance)."
+            )
+        elif result.nearest_saved:
+            distances = [
+                (geodesic_distance_km(origin.x, origin.y, target.x, target.y), aoi)
+                for aoi in result.candidate_aois
+                if aoi.id != result.aoi.id
+                for target in [to_shape(aoi.geom).centroid]
+            ]
+            if distances:
+                distance, target_aoi = min(distances, key=lambda candidate: candidate[0])
+                message = (
+                    f"The closest saved area to {result.aoi.name} is {target_aoi.name}, "
+                    f"{distance:,.2f} km centroid-to-centroid (WGS 84 geodesic distance)."
+                )
+            else:
+                message = f"There are no other saved areas to compare with {result.aoi.name}."
+        else:
+            message = DISTANCE_HELP
         return AiQueryOut(
             understood=True,
             source=result.source,

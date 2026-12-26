@@ -65,6 +65,71 @@ def test_ai_state_question_uses_offline_boundary_data(client, alice):
     assert "geoBoundaries/GRID3" in result["message"]
 
 
+def test_ai_distance_between_areas_uses_saved_area_centroids(client, alice):
+    origin = client.post("/aois", json=AOI | {"name": "Origin area"}, headers=alice).json()["aoi"]
+    target_geometry = {
+        "type": "Polygon",
+        "coordinates": [[[3.68, 6.94], [3.692, 6.94], [3.692, 6.952], [3.68, 6.952], [3.68, 6.94]]],
+    }
+    client.post(
+        "/aois",
+        json=AOI | {"name": "Target area", "geometry": target_geometry},
+        headers=alice,
+    )
+
+    response = client.post(
+        "/ai/query",
+        json={"question": "How far is Origin area from Target area?", "current_aoi_id": origin["id"]},
+        headers=alice,
+    )
+
+    assert response.status_code == 200
+    result = response.json()
+    assert result["intent"] == "distance"
+    assert result["timeseries"] is None
+    assert "centroids" in result["message"]
+    assert "km apart" in result["message"]
+
+    nearest = client.post(
+        "/ai/query",
+        json={"question": "Which saved area is nearest to this area?", "current_aoi_id": origin["id"]},
+        headers=alice,
+    )
+    assert nearest.status_code == 200
+    assert "Target area" in nearest.json()["message"]
+
+
+def test_ai_distance_to_explicit_coordinate_uses_geojson_order(client, alice):
+    created = client.post("/aois", json=AOI, headers=alice).json()["aoi"]
+
+    response = client.post(
+        "/ai/query",
+        json={"question": "How far is this area from [3.4, 6.5]?", "current_aoi_id": created["id"]},
+        headers=alice,
+    )
+
+    assert response.status_code == 200
+    result = response.json()
+    assert result["intent"] == "distance"
+    assert "longitude 3.4, latitude 6.5" in result["message"]
+    assert "km from the supplied point" in result["message"]
+
+
+def test_ai_distance_rejects_out_of_range_coordinates(client, alice):
+    created = client.post("/aois", json=AOI, headers=alice).json()["aoi"]
+
+    response = client.post(
+        "/ai/query",
+        json={"question": "How far is this area from [190, 95]?", "current_aoi_id": created["id"]},
+        headers=alice,
+    )
+
+    assert response.status_code == 200
+    result = response.json()
+    assert result["intent"] == "distance"
+    assert "outside the WGS 84 range" in result["message"]
+
+
 def test_dashboard_needs_a_valid_token(client):
     user = uuid.uuid4()
     assert client.get("/aois").status_code == 401
