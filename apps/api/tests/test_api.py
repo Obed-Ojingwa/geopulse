@@ -27,7 +27,7 @@ def test_ai_coordinates_use_the_area_centroid_without_returning_a_chart(client, 
     assert result["intent"] == "coordinates"
     assert result["timeseries"] is None
     assert "centroid" in result["message"]
-    assert "6.94600° N, 3.66600° E" in result["message"]
+    assert "6.60200° N, 3.35100° E" in result["message"]
 
 
 def test_ai_image_capability_question_does_not_return_a_chart(client, alice):
@@ -61,7 +61,7 @@ def test_ai_state_question_uses_offline_boundary_data(client, alice):
     result = response.json()
     assert result["intent"] == "location"
     assert result["timeseries"] is None
-    assert "Ogun, Nigeria" in result["message"]
+    assert "Lagos, Nigeria" in result["message"]
     assert "geoBoundaries/GRID3" in result["message"]
 
 
@@ -69,7 +69,7 @@ def test_ai_distance_between_areas_uses_saved_area_centroids(client, alice):
     origin = client.post("/aois", json=AOI | {"name": "Origin area"}, headers=alice).json()["aoi"]
     target_geometry = {
         "type": "Polygon",
-        "coordinates": [[[3.68, 6.94], [3.692, 6.94], [3.692, 6.952], [3.68, 6.952], [3.68, 6.94]]],
+        "coordinates": [[[3.365, 6.596], [3.377, 6.596], [3.377, 6.608], [3.365, 6.608], [3.365, 6.596]]],
     }
     client.post(
         "/aois",

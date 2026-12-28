@@ -27,13 +27,13 @@ def clean_name(value: str) -> str:
 
 
 class AoiCreate(BaseModel):
-    name: str = Field(max_length=80, examples=["Ode-Remo farmland"])
+    name: str = Field(max_length=80, examples=["Ikeja, Lagos farmland"])
     geometry: dict[str, Any] = Field(
         description="GeoJSON Polygon, longitude/latitude (EPSG:4326)",
         examples=[
             {
                 "type": "Polygon",
-                "coordinates": [[[3.66, 6.94], [3.672, 6.94], [3.672, 6.952], [3.66, 6.952], [3.66, 6.94]]],
+                "coordinates": [[[3.345, 6.596], [3.357, 6.596], [3.357, 6.608], [3.345, 6.608], [3.345, 6.596]]],
             }
         ],
     )

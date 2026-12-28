@@ -12,7 +12,12 @@ import numpy as np
 import rasterio
 from pystac_client import Client
 
-COASTS = {"Lagos": (3.66, 6.95), "Venice": (12.4, 45.3), "San Francisco": (-122.4, 37.75), "Cape Town": (18.4, -33.95)}
+COASTS = {
+    "Lagos": (3.3515, 6.6018),
+    "Venice": (12.4, 45.3),
+    "San Francisco": (-122.4, 37.75),
+    "Cape Town": (18.4, -33.95),
+}
 GDAL = {"GDAL_DISABLE_READDIR_ON_OPEN": "EMPTY_DIR", "CPL_VSIL_CURL_ALLOWED_EXTENSIONS": ".tif"}
 
 

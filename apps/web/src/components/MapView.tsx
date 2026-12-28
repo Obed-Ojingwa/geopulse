@@ -69,8 +69,8 @@ export default function MapView({
         },
         layers: [{ id: "osm", type: "raster", source: "osm" }],
       },
-      center: [3.7, 6.95],
-      zoom: 6.2,
+      center: [3.3515, 6.6018],
+      zoom: 10.5,
     });
     mapRef.current = map;
     map.addControl(new NavigationControl({ showCompass: false }), "top-right");

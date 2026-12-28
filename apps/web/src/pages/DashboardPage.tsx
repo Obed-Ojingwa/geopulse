@@ -152,7 +152,7 @@ export default function DashboardPage() {
             ) : (
               <form className="create-aoi-form" onSubmit={submitAoi}>
                 <label htmlFor="aoi-name">Area name</label>
-                <input id="aoi-name" maxLength={80} onChange={(event) => setName(event.target.value)} placeholder="e.g. Ode-Remo farmland" required value={name} />
+                <input id="aoi-name" maxLength={80} onChange={(event) => setName(event.target.value)} placeholder="e.g. Ikeja, Lagos farmland" required value={name} />
                 <div className="date-fields">
                   <div><label htmlFor="date-from">From</label><input id="date-from" max={dateTo || today()} onChange={(event) => setDateFrom(event.target.value)} required type="date" value={dateFrom} /></div>
                   <div><label htmlFor="date-to">To</label><input id="date-to" max={today()} min={dateFrom} onChange={(event) => setDateTo(event.target.value)} required type="date" value={dateTo} /></div>

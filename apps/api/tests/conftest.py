@@ -81,7 +81,7 @@ def bob() -> dict[str, str]:
 
 SQUARE = {
     "type": "Polygon",
-    "coordinates": [[[3.66, 6.94], [3.672, 6.94], [3.672, 6.952], [3.66, 6.952], [3.66, 6.94]]],
+    "coordinates": [[[3.345, 6.596], [3.357, 6.596], [3.357, 6.608], [3.345, 6.608], [3.345, 6.596]]],
 }
 AOI = {"name": "Test farm", "geometry": SQUARE, "date_from": "2025-01-01", "date_to": "2025-12-31"}
 

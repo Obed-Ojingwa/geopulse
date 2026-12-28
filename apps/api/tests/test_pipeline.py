@@ -14,7 +14,7 @@ from sqlalchemy import text
 from app.geo import raster, stac
 from app.jobs.queue import work_once
 
-WEST, NORTH, SIZE = 572_000, 768_000, 2400  # metres in UTM 31N, near Ode-Remo
+WEST, NORTH, SIZE = 538_000, 730_000, 2400  # metres in UTM 31N, near Ikeja
 
 
 def make_scene(folder, day: str, cloudy=False, name=None) -> Item:

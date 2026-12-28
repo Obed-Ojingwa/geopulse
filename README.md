@@ -262,7 +262,7 @@ Deploy Supabase first, then Render, then Vercel. Set Render's `DATABASE_URL` to 
 
 Do these in order. Do not start a phase until the previous one passes its check.
 
-**Phase 0: Proof of concept (a standalone script, about 1 hour).** For one hard-coded AOI near Ode-Remo, Ogun State (verify the coordinates on a map first, roughly 6.9° N, 3.7° E), search STAC, read one scene's window by HTTPS, apply the SCL mask and scaling, print NDVI, NDWI and NDBI. *Check:* the numbers are plausible (NDVI between −1 and 1, vegetation mostly positive, water NDWI positive over a river) and the script touches only a small amount of data, not a whole tile. If this fails, stop and tell Obed.
+**Phase 0: Proof of concept (a standalone script, about 1 hour).** For one hard-coded AOI near Ikeja, Lagos (verify the coordinates on a map first, roughly 6.60° N, 3.35° E), search STAC, read one scene's window by HTTPS, apply the SCL mask and scaling, print NDVI, NDWI and NDBI. *Check:* the numbers are plausible (NDVI between −1 and 1, vegetation mostly positive, water NDWI positive over a river) and the script touches only a small amount of data, not a whole tile. If this fails, stop and tell Obed.
 
 **Phase 1: Backend foundation.** Repo scaffold, config, DB models and migrations, PostGIS on local and on Supabase, `/health`, Supabase JWT auth, AOI CRUD with validation. *Check:* create an AOI through `/docs` with a real token, and see it in the database with a spatial index.
 
@@ -284,7 +284,7 @@ Do these in order. Do not start a phase until the previous one passes its check.
 
 ## 13. Demo data and demo script
 
-- **Pre-ingest two AOIs on the deployed app** so the demo never depends on live network speed: (1) an area near Ode-Remo, Ogun State, for a vegetation and built-up story; (2) a river or floodplain (e.g. the Benue River near Makurdi) for an NDWI story. Verify both on a map first.
+- **Pre-ingest two AOIs on the deployed app** so the demo never depends on live network speed: (1) an area near Ikeja, Lagos, for a vegetation and built-up story; (2) a river or floodplain (e.g. the Benue River near Makurdi) for an NDWI story. Verify both on a map first.
 - **Demo script (about 3 minutes):** (1) open the dashboard, (2) draw a small new AOI and watch the live ingestion progress, (3) open a pre-ingested AOI and switch indices on the chart, (4) show an alert and its AI brief with the linked observation rows, (5) ask a natural-language question, (6) open the API keys page, create a key, call the API with `curl`, (7) show `/docs` and the green CI badge.
 - Keep a **recorded fallback video** of the full flow in case the connection fails during the interview.
 

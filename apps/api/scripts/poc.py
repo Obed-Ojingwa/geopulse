@@ -27,7 +27,7 @@ GDAL = dict(
     GDAL_HTTP_LOW_SPEED_LIMIT="500",
     GDAL_HTTP_LOW_SPEED_TIME="30",
 )
-LAND = box(3.660, 6.940, 3.672, 6.952)  # near Ode-Remo, Ogun State
+LAND = box(3.345, 6.596, 3.357, 6.608)  # near Ikeja, Lagos
 CASES = {
     "land": (LAND, "2026-12-20", True),
     "land-unapplied": (LAND, "2025-02-13", False),
