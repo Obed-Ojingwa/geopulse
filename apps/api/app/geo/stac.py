@@ -10,7 +10,7 @@ from shapely.geometry import Polygon, mapping, shape
 
 STAC_URL = "https://earth-search.aws.element84.com/v1"
 COLLECTION = "sentinel-2-l2a"
-MAX_CLOUD_COVER = 60
+MAX_CLOUD_COVER = 60 # Limit cloud cover to 60% because the AOI is small and we can afford to be picky.
 
 
 def search_scenes(aoi: Polygon, date_from: date, date_to: date) -> list[Item]:
